@@ -1,0 +1,6 @@
+{
+  "name": "IdentityShield AI",
+  "description": "Privacy-first mobile web app for steganographic photo protection, cryptographic fingerprinting, screenshot alert logging, Google app risk scoring, AI deletion requests, and Google Login via Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

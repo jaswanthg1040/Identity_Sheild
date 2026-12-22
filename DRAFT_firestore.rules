@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProtectedPhoto(data, photoId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'senderName', 'receiverName', 'receiverEmail',
+          'photoName', 'fileSizeLabel', 'shortCode', 'hiddenCode', 'fingerprintId',
+          'perceptualHash', 'status', 'matchScore', 'googlePhotosRisk',
+          'googleDriveRisk', 'gmailRisk', 'evidenceCount', 'sourceApp',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'senderName', 'receiverName', 'receiverEmail',
+          'photoName', 'fileSizeLabel', 'shortCode', 'hiddenCode', 'fingerprintId',
+          'perceptualHash', 'status', 'matchScore', 'googlePhotosRisk',
+          'googleDriveRisk', 'gmailRisk', 'evidenceCount', 'sourceApp',
+          'expiryMode', 'viewsUsed', 'shareChain', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == photoId && data.id.size() <= 64 && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 80
+        && data.receiverEmail is string && data.receiverEmail.size() <= 200
+        && data.photoName is string && data.photoName.size() >= 1 && data.photoName.size() <= 120
+        && data.fileSizeLabel is string && data.fileSizeLabel.size() >= 1 && data.fileSizeLabel.size() <= 32
+        && data.shortCode is string && data.shortCode.size() >= 1 && data.shortCode.size() <= 16
+        && data.hiddenCode is string && data.hiddenCode.size() >= 1 && data.hiddenCode.size() <= 240
+        && data.fingerprintId is string && data.fingerprintId.size() >= 4 && data.fingerprintId.size() <= 32
+        && data.perceptualHash is string && data.perceptualHash.size() >= 8 && data.perceptualHash.size() <= 128
+        && data.status in ['active', 'revoked']
+        && data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100
+        && data.googlePhotosRisk is number && data.googlePhotosRisk >= 0 && data.googlePhotosRisk <= 100
+        && data.googleDriveRisk is number && data.googleDriveRisk >= 0 && data.googleDriveRisk <= 100
+        && data.gmailRisk is number && data.gmailRisk >= 0 && data.gmailRisk <= 100
+        && data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 10000
+        && data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 80
+        && (!('expiryMode' in data.keys()) || data.expiryMode in ['unlimited', '10m', 'view_once'])
+        && (!('viewsUsed' in data.keys()) || (data.viewsUsed is int && data.viewsUsed >= 0 && data.viewsUsed <= 10000))
+        && (!('shareChain' in data.keys()) || (data.shareChain is list && data.shareChain.size() >= 1 && data.shareChain.size() <= 10 && data.shareChain[0] is string && data.shareChain[0].size() >= 1 && data.shareChain[0].size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvidenceLog(data, photoId) {
+      return data.keys().hasAll([
+          'photoId', 'ownerId', 'eventType', 'actorLabel',
+          'sourceApp', 'matchPercentage', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'photoId', 'ownerId', 'eventType', 'actorLabel',
+          'sourceApp', 'matchPercentage', 'details', 'createdAt'
+        ])
+        && data.photoId is string && data.photoId == photoId && data.photoId.size() <= 64 && isValidId(data.photoId)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.eventType in [
+          'screenshot_attempt', 'download_blocked', 'copied_photo_match',
+          'ai_deletion_sent', 'access_revoked'
+        ]
+        && data.actorLabel is string && data.actorLabel.size() >= 1 && data.actorLabel.size() <= 80
+        && data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 80
+        && data.matchPercentage is number && data.matchPercentage >= 0 && data.matchPercentage <= 100
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDeletionRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'photoId', 'provider', 'targetPlatform', 'messageText', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'photoId', 'provider', 'targetPlatform', 'messageText', 'createdAt'
+        ])
+        && data.id is string && data.id == requestId && data.id.size() <= 64 && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.photoId is string && data.photoId.size() <= 64 && isValidId(data.photoId)
+        && data.provider in ['gemini', 'chatgpt']
+        && data.targetPlatform is string && data.targetPlatform.size() >= 1 && data.targetPlatform.size() <= 80
+        && data.messageText is string && data.messageText.size() >= 1 && data.messageText.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII strictly owner-isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Protected Photos Collection
+    match /protected_photos/{photoId} {
+      allow get: if isValidId(photoId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(photoId)
+        && isValidProtectedPhoto(incoming(), photoId)
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(photoId)
+        && isValidProtectedPhoto(incoming(), photoId)
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'active'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().fingerprintId == existing().fingerprintId
+        && incoming().perceptualHash == existing().perceptualHash
+        && incoming().shortCode == existing().shortCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Revoke Access (Terminal transition)
+          (
+            incoming().status == 'revoked'
+            && incoming().hiddenCode == existing().hiddenCode
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 2: Record Forensic Scan / Evidence Count / View Count
+          (
+            incoming().status == 'active'
+            && incoming().hiddenCode == existing().hiddenCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'matchScore', 'evidenceCount', 'viewsUsed', 'sourceApp',
+              'googlePhotosRisk', 'googleDriveRisk', 'gmailRisk', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Forward Inside App (Chain Tracking A -> B -> C keeping same shortCode)
+          (
+            incoming().status == 'active'
+            && incoming().shareChain.size() == existing().shareChain.size() + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'shareChain', 'receiverName', 'hiddenCode', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(photoId) && existing().ownerId == request.auth.uid;
+
+      // Evidence Logs Subcollection (Master Gate on writes, owner-scoped query enforcement on reads)
+      match /evidence_logs/{logId} {
+        allow get: if isValidId(photoId) && isValidId(logId) && isSignedIn()
+          && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(photoId) && isValidId(logId)
+          && isValidEvidenceLog(incoming(), photoId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/protected_photos/$(photoId))
+          && get(/databases/$(database)/documents/protected_photos/$(photoId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(photoId) && isValidId(logId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // Deletion Requests Collection
+    match /deletion_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidDeletionRequest(incoming(), requestId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/protected_photos/$(incoming().photoId))
+        && get(/databases/$(database)/documents/protected_photos/$(incoming().photoId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(requestId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

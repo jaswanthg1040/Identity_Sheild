@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with strict owner-only PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "ProtectedPhoto": {
+      "title": "ProtectedPhoto",
+      "description": "A protected photo record containing embedded hidden code metadata, cryptographic fingerprint, risk posture, and revocation state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "receiverEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fileSizeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "shortCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "hiddenCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "fingerprintId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "perceptualHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "googlePhotosRisk": {
+          "type": "number"
+        },
+        "googleDriveRisk": {
+          "type": "number"
+        },
+        "gmailRisk": {
+          "type": "number"
+        },
+        "evidenceCount": {
+          "type": "integer"
+        },
+        "sourceApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "expiryMode": {
+          "type": "string",
+          "enum": ["unlimited", "10m", "view_once"]
+        },
+        "viewsUsed": {
+          "type": "integer"
+        },
+        "shareChain": {
+          "type": "array",
+          "description": "Ordered list of participants in the photo sharing chain (e.g. ['Jagadesh', 'Person A', 'Person B'])."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "senderName",
+        "receiverName",
+        "receiverEmail",
+        "photoName",
+        "fileSizeLabel",
+        "shortCode",
+        "hiddenCode",
+        "fingerprintId",
+        "perceptualHash",
+        "status",
+        "matchScore",
+        "googlePhotosRisk",
+        "googleDriveRisk",
+        "gmailRisk",
+        "evidenceCount",
+        "sourceApp",
+        "expiryMode",
+        "viewsUsed",
+        "shareChain",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvidenceLog": {
+      "title": "EvidenceLog",
+      "description": "Tamper-evident forensic log entry for screenshot attempts, copy matches, and revocations.",
+      "type": "object",
+      "properties": {
+        "photoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "screenshot_attempt",
+            "download_blocked",
+            "copied_photo_match",
+            "ai_deletion_sent",
+            "access_revoked"
+          ]
+        },
+        "actorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sourceApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "matchPercentage": {
+          "type": "number"
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "photoId",
+        "ownerId",
+        "eventType",
+        "actorLabel",
+        "sourceApp",
+        "matchPercentage",
+        "details",
+        "createdAt"
+      ]
+    },
+    "DeletionRequest": {
+      "title": "DeletionRequest",
+      "description": "AI-generated takedown/deletion notice linked to a protected photo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "photoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["gemini", "chatgpt"]
+        },
+        "targetPlatform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "messageText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "photoId", "provider", "targetPlatform", "messageText", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile containing Google Sign-In identity and email."
+    },
+    "/protected_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/ProtectedPhoto" },
+      "description": "Protected photo metadata, hidden stego code summary, fingerprint, risk scores, and revocation status."
+    },
+    "/protected_photos/{photoId}/evidence_logs/{logId}": {
+      "schema": { "$ref": "#/entities/EvidenceLog" },
+      "description": "Immutable forensic evidence events for a specific protected photo."
+    },
+    "/deletion_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/DeletionRequest" },
+      "description": "Saved AI-generated deletion requests tied to protected photos."
+    }
+  }
+}
