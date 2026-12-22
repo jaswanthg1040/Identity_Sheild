@@ -31,6 +31,8 @@ import {
 import {
   auth,
   db,
+  getGoogleRedirectResultSafely,
+  getGoogleSignInErrorMessage,
   handleFirestoreError,
   OperationType,
   signInWithGoogle,
@@ -75,11 +77,14 @@ export default function App() {
 
   // Sync Firebase Auth state & upsert user profile in Firestore
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
 
       if (currentUser) {
+        setAuthError(null);
+        setActiveTab('protect');
         const userPath = `users/${currentUser.uid}`;
         try {
           const userRef = doc(db, 'users', currentUser.uid);
@@ -109,7 +114,15 @@ export default function App() {
         setSelectedPhotoId('');
       }
     });
-    return unsubscribe;
+    void getGoogleRedirectResultSafely().catch((err: unknown) => {
+      if (!active || auth.currentUser) return;
+      setAuthError(getGoogleSignInErrorMessage(err));
+      setActiveTab('login');
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Subscribe to owner's protected photos when authenticated
@@ -172,15 +185,15 @@ export default function App() {
     [photos, selectedPhotoId]
   );
 
-  const handleSignIn = useCallback(async () => {
+  const handleSignIn = useCallback(() => {
     setAuthError(null);
     try {
-      await signInWithGoogle();
-      setActiveTab('protect');
+      // Start popup sign-in in the click stack so browsers retain user activation.
+      void signInWithGoogle().catch((err: unknown) => {
+        setAuthError(getGoogleSignInErrorMessage(err));
+      });
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.'
-      );
+      setAuthError(getGoogleSignInErrorMessage(err));
     }
   }, []);
 
